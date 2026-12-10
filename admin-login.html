@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - Faculty Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="login-header">
+      <h1>Admin Portal</h1>
+      <p>Sign in with your administrator credentials</p>
+    </div>
+
+    <div id="adminLoginAlert" class="alert" role="alert"></div>
+
+    <form id="adminLoginForm" novalidate>
+      <div class="form-group">
+        <label for="adminEmail">Admin Email</label>
+        <input
+          type="email"
+          id="adminEmail"
+          class="form-control"
+          placeholder="e.g. admin@college.edu"
+          autocomplete="username"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="adminPassword">Password</label>
+        <div style="display: flex; gap: 0.5rem;">
+          <input
+            type="password"
+            id="adminPassword"
+            class="form-control"
+            placeholder="Enter admin password"
+            autocomplete="current-password"
+            required
+          >
+          <button type="button" id="toggleAdminPasswordBtn" class="btn btn-secondary btn-sm">
+            Show
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="adminLoginSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+        Login as Admin
+      </button>
+    </form>
+
+    <p style="margin-top: 1.25rem; text-align: center; font-size: 0.9rem; color: var(--muted-text);">
+      Are you a faculty member? <a href="login.html">Go to Teacher Login</a>
+    </p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const form = document.getElementById("adminLoginForm");
+      const emailInput = document.getElementById("adminEmail");
+      const passwordInput = document.getElementById("adminPassword");
+      const toggleBtn = document.getElementById("toggleAdminPasswordBtn");
+      const submitBtn = document.getElementById("adminLoginSubmitBtn");
+
+      if (toggleBtn && passwordInput) {
+        toggleBtn.addEventListener("click", function () {
+          const isPassword = passwordInput.type === "password";
+          passwordInput.type = isPassword ? "text" : "password";
+          toggleBtn.textContent = isPassword ? "Hide" : "Show";
+        });
+      }
+
+      if (form) {
+        form.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          clearAlert("adminLoginAlert");
+
+          if (!isSupabaseConfigured() || !supabaseClient) {
+            showAlert("adminLoginAlert", "Supabase is not configured in js/supabase.js.", "error");
+            return;
+          }
+
+          const email = emailInput.value.trim();
+          const password = passwordInput.value;
+
+          if (!email || !password) {
+            showAlert("adminLoginAlert", "Please enter both admin email and password.", "error");
+            return;
+          }
+
+          setButtonLoading(submitBtn, true, "Signing in...", "Login as Admin");
+
+          try {
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+              email: email,
+              password: password,
+            });
+
+            if (error) {
+              showAlert("adminLoginAlert", error.message || "Invalid admin credentials.", "error");
+              return;
+            }
+
+            const isAdmin =
+              data.user &&
+              data.user.app_metadata &&
+              data.user.app_metadata.role === "admin";
+
+            if (!isAdmin) {
+              await supabaseClient.auth.signOut();
+              showAlert(
+                "adminLoginAlert",
+                "Access denied. This account does not have administrator privileges.",
+                "error"
+              );
+              return;
+            }
+
+            // Admin dashboard page (admin.html) will be linked here once created
+            showAlert("adminLoginAlert", "Admin login successful. Redirecting...", "success");
+            window.location.href = "admin.html";
+          } catch (err) {
+            showAlert("adminLoginAlert", "Unexpected error during login. Please try again.", "error");
+          } finally {
+            setButtonLoading(submitBtn, false, "Signing in...", "Login as Admin");
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

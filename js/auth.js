@@ -439,7 +439,16 @@ document.addEventListener("DOMContentLoaded", async function () {
         });
 
         if (error) {
-          showAlert("loginAlert", "Could not create account: " + error.message, "error");
+          const msg = error.message || "Unknown error";
+          if (/rate limit/i.test(msg)) {
+            showAlert(
+              "loginAlert",
+              "Supabase email rate limit exceeded (built-in mailer allows 2 emails/hour). Turn OFF 'Confirm email' under Supabase Dashboard -> Authentication -> Providers -> Email and click Save, or create your account via Supabase SQL Editor (see supabase/seed.sql).",
+              "error"
+            );
+          } else {
+            showAlert("loginAlert", "Could not create account: " + msg, "error");
+          }
           setButtonLoading(submitBtn, false, "Creating account...", "Create Faculty Account");
           return;
         }
