@@ -45,7 +45,8 @@ Faculty-Management-System/
 2. Click **Run**. This creates:
    - `faculty`, `subjects`, and `schedules` tables with foreign keys.
    - `get_my_teacher_id()` helper and Row Level Security (RLS) policies so each teacher can only access their own records.
-   - Triggers preventing `teacher_id` modification and overlapping schedules.
+   - Triggers preventing `teacher_id` modification, preventing overlapping schedules, and auto-creating a `faculty` profile row when a teacher registers via the **Create Account** tab.
+3. **Important for Self-Registration**: In Supabase Dashboard go to **Authentication -> Providers -> Email** and turn **OFF** *"Confirm email"* so newly created Teacher IDs can sign in immediately without needing email inbox verification.
 
 ### Step 3: Insert Sample Teacher Accounts
 1. Open `supabase/seed.sql`, copy its contents, and paste it into the Supabase **SQL Editor**.

@@ -10,11 +10,22 @@
   <main class="login-card">
     <div class="login-header">
       <h1>Faculty Self-Service Portal</h1>
-      <p>Sign in with your unique Teacher ID and password</p>
+      <p id="authSubtitle">Sign in with your unique Teacher ID and password</p>
+    </div>
+
+    <!-- Login / Create Account Tabs -->
+    <div class="auth-tabs" role="tablist">
+      <button type="button" id="tabLoginBtn" class="auth-tab-btn active" role="tab" aria-selected="true">
+        Login
+      </button>
+      <button type="button" id="tabRegisterBtn" class="auth-tab-btn" role="tab" aria-selected="false">
+        Create Account
+      </button>
     </div>
 
     <div id="loginAlert" class="alert" role="alert"></div>
 
+    <!-- Login Form -->
     <form id="loginForm" novalidate>
       <div class="form-group">
         <label for="teacherId">Teacher ID</label>
@@ -50,8 +61,87 @@
       </button>
     </form>
 
+    <!-- Create Account Form -->
+    <form id="registerForm" style="display: none;" novalidate>
+      <div class="form-group">
+        <label for="regTeacherId">Teacher ID *</label>
+        <input
+          type="text"
+          id="regTeacherId"
+          class="form-control"
+          placeholder="e.g. FAC1111"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="regFullName">Full Name *</label>
+        <input
+          type="text"
+          id="regFullName"
+          class="form-control"
+          placeholder="e.g. Prof. Vamshi Krishna"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="regEmail">Contact Email *</label>
+        <input
+          type="email"
+          id="regEmail"
+          class="form-control"
+          placeholder="e.g. vamshi@college.edu"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="regDepartment">Department *</label>
+        <input
+          type="text"
+          id="regDepartment"
+          class="form-control"
+          placeholder="e.g. Computer Science"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="regDesignation">Designation *</label>
+        <input
+          type="text"
+          id="regDesignation"
+          class="form-control"
+          placeholder="e.g. Assistant Professor"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="regPassword">Password / PIN *</label>
+        <div style="display: flex; gap: 0.5rem;">
+          <input
+            type="password"
+            id="regPassword"
+            class="form-control"
+            placeholder="Minimum 6 characters"
+            autocomplete="new-password"
+            required
+          >
+          <button type="button" id="toggleRegPasswordBtn" class="btn btn-secondary btn-sm">
+            Show
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="registerSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+        Create Faculty Account
+      </button>
+    </form>
+
     <!-- Prototype Sample Accounts for Testing -->
-    <section class="sample-accounts" aria-label="Sample prototype accounts">
+    <section id="sampleAccountsBox" class="sample-accounts" aria-label="Sample prototype accounts">
       <h3>Sample Teacher Accounts (Prototype)</h3>
       <div class="sample-account-item">
         <span><strong>FAC101</strong> &middot; Dr. Anita Sharma &middot; <code>Fac@101</code></span>

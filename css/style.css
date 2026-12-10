@@ -565,6 +565,34 @@ h1, h2, h3, h4 {
   color: var(--muted-text);
 }
 
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  background-color: var(--soft-linen);
+  padding: 0.3rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.auth-tab-btn {
+  padding: 0.55rem 0.75rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.auth-tab-btn.active {
+  background-color: var(--espresso);
+  color: var(--ivory);
+}
+
 .sample-accounts {
   margin-top: 1.5rem;
   padding-top: 1.15rem;

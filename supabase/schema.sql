@@ -140,13 +140,20 @@ ALTER TABLE public.faculty ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subjects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.schedules ENABLE ROW LEVEL SECURITY;
 
--- Faculty policies: teachers can only view and update their own profile row
+-- Faculty policies: teachers can view, create (on sign-up), and update only their own profile row
 DROP POLICY IF EXISTS "faculty_select_own" ON public.faculty;
 CREATE POLICY "faculty_select_own"
   ON public.faculty
   FOR SELECT
   TO authenticated
   USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "faculty_insert_own" ON public.faculty;
+CREATE POLICY "faculty_insert_own"
+  ON public.faculty
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = id);
 
 DROP POLICY IF EXISTS "faculty_update_own" ON public.faculty;
 CREATE POLICY "faculty_update_own"
@@ -155,6 +162,46 @@ CREATE POLICY "faculty_update_own"
   TO authenticated
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
+
+-- Automatically create a faculty profile row when a teacher registers via signUp()
+CREATE OR REPLACE FUNCTION public.handle_new_faculty_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  meta jsonb := COALESCE(NEW.raw_user_meta_data, '{}'::jsonb);
+BEGIN
+  IF (meta ->> 'self_registered') = 'true' AND (meta ->> 'teacher_id') IS NOT NULL THEN
+    INSERT INTO public.faculty (
+      id,
+      teacher_id,
+      full_name,
+      email,
+      department,
+      designation
+    )
+    VALUES (
+      NEW.id,
+      UPPER(TRIM(meta ->> 'teacher_id')),
+      COALESCE(NULLIF(TRIM(meta ->> 'full_name'), ''), 'Faculty Member'),
+      COALESCE(NULLIF(TRIM(meta ->> 'contact_email'), ''), NEW.email),
+      COALESCE(NULLIF(TRIM(meta ->> 'department'), ''), 'General'),
+      COALESCE(NULLIF(TRIM(meta ->> 'designation'), ''), 'Lecturer')
+    )
+    ON CONFLICT (id) DO NOTHING;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created_faculty ON auth.users;
+CREATE TRIGGER on_auth_user_created_faculty
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_faculty_user();
 
 -- Subjects policies: teachers can CRUD only their own subjects
 DROP POLICY IF EXISTS "subjects_select_own" ON public.subjects;
