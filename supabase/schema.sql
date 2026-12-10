@@ -132,6 +132,99 @@ CREATE TRIGGER trg_check_schedule_overlap
   FOR EACH ROW
   EXECUTE FUNCTION public.check_schedule_overlap();
 
+-- Prevent duplicate Teacher ID (case-insensitive), contact email, or non-empty phone
+CREATE OR REPLACE FUNCTION public.check_faculty_duplicates()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_teacher_id text := UPPER(TRIM(COALESCE(NEW.teacher_id, '')));
+  v_email text := LOWER(TRIM(COALESCE(NEW.email, '')));
+  v_phone text := regexp_replace(TRIM(COALESCE(NEW.phone, '')), '[\s()-]+', '', 'g');
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.faculty f
+    WHERE f.id IS DISTINCT FROM NEW.id
+      AND UPPER(TRIM(f.teacher_id)) = v_teacher_id
+  ) THEN
+    RAISE EXCEPTION 'Teacher ID "%" already exists.', v_teacher_id
+      USING ERRCODE = '23505';
+  END IF;
+
+  IF v_email <> '' AND EXISTS (
+    SELECT 1
+    FROM public.faculty f
+    WHERE f.id IS DISTINCT FROM NEW.id
+      AND LOWER(TRIM(f.email)) = v_email
+  ) THEN
+    RAISE EXCEPTION 'Contact email "%" is already assigned to another teacher.', TRIM(NEW.email)
+      USING ERRCODE = '23505';
+  END IF;
+
+  IF v_phone <> '' AND EXISTS (
+    SELECT 1
+    FROM public.faculty f
+    WHERE f.id IS DISTINCT FROM NEW.id
+      AND regexp_replace(TRIM(COALESCE(f.phone, '')), '[\s()-]+', '', 'g') = v_phone
+  ) THEN
+    RAISE EXCEPTION 'Phone number "%" is already assigned to another teacher.', TRIM(NEW.phone)
+      USING ERRCODE = '23505';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_check_faculty_duplicates ON public.faculty;
+CREATE TRIGGER trg_check_faculty_duplicates
+  BEFORE INSERT OR UPDATE ON public.faculty
+  FOR EACH ROW
+  EXECUTE FUNCTION public.check_faculty_duplicates();
+
+-- Prevent duplicate subjects (by code, or by name + semester) for the same teacher
+CREATE OR REPLACE FUNCTION public.check_subject_duplicates()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  v_code text := regexp_replace(UPPER(TRIM(COALESCE(NEW.subject_code, ''))), '\s+', '', 'g');
+  v_name text := regexp_replace(LOWER(TRIM(COALESCE(NEW.subject_name, ''))), '\s+', ' ', 'g');
+  v_semester text := regexp_replace(LOWER(TRIM(COALESCE(NEW.semester, ''))), '\s+', ' ', 'g');
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.subjects s
+    WHERE s.teacher_id = NEW.teacher_id
+      AND s.id IS DISTINCT FROM NEW.id
+      AND regexp_replace(UPPER(TRIM(s.subject_code)), '\s+', '', 'g') = v_code
+  ) THEN
+    RAISE EXCEPTION 'Subject code "%" already exists for this teacher.', UPPER(TRIM(NEW.subject_code))
+      USING ERRCODE = '23505';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.subjects s
+    WHERE s.teacher_id = NEW.teacher_id
+      AND s.id IS DISTINCT FROM NEW.id
+      AND regexp_replace(LOWER(TRIM(s.subject_name)), '\s+', ' ', 'g') = v_name
+      AND regexp_replace(LOWER(TRIM(s.semester)), '\s+', ' ', 'g') = v_semester
+  ) THEN
+    RAISE EXCEPTION 'Subject "%" already exists for %.', TRIM(NEW.subject_name), TRIM(NEW.semester)
+      USING ERRCODE = '23505';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_check_subject_duplicates ON public.subjects;
+CREATE TRIGGER trg_check_subject_duplicates
+  BEFORE INSERT OR UPDATE ON public.subjects
+  FOR EACH ROW
+  EXECUTE FUNCTION public.check_subject_duplicates();
+
 -- ----------------------------------------------------------------------------
 -- 3. Row Level Security (RLS) Policies
 -- ----------------------------------------------------------------------------

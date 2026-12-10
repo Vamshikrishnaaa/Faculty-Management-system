@@ -87,14 +87,31 @@ BEGIN
     RAISE EXCEPTION 'Password must be at least 6 characters.';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM public.faculty WHERE UPPER(teacher_id) = v_teacher_id) THEN
-    RAISE EXCEPTION 'Teacher ID % already exists.', v_teacher_id;
+  IF EXISTS (SELECT 1 FROM public.faculty WHERE UPPER(TRIM(teacher_id)) = v_teacher_id) THEN
+    RAISE EXCEPTION 'Teacher ID % already exists.', v_teacher_id
+      USING ERRCODE = '23505';
   END IF;
 
   v_auth_email := LOWER(v_teacher_id) || '@faculty.college.edu';
 
   IF EXISTS (SELECT 1 FROM auth.users WHERE LOWER(email) = v_auth_email) THEN
-    RAISE EXCEPTION 'An auth account for % already exists.', v_teacher_id;
+    RAISE EXCEPTION 'An auth account for % already exists.', v_teacher_id
+      USING ERRCODE = '23505';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.faculty WHERE LOWER(TRIM(email)) = LOWER(v_contact_email)) THEN
+    RAISE EXCEPTION 'Contact email % is already assigned to another teacher.', v_contact_email
+      USING ERRCODE = '23505';
+  END IF;
+
+  IF v_phone <> '' AND EXISTS (
+    SELECT 1
+    FROM public.faculty
+    WHERE regexp_replace(TRIM(COALESCE(phone, '')), '[\s()-]+', '', 'g') =
+          regexp_replace(v_phone, '[\s()-]+', '', 'g')
+  ) THEN
+    RAISE EXCEPTION 'Phone number % is already assigned to another teacher.', v_phone
+      USING ERRCODE = '23505';
   END IF;
 
   INSERT INTO auth.users (

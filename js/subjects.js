@@ -6,6 +6,62 @@
 let currentTeacher = null;
 let subjectsList = [];
 let editingSubjectId = null;
+let isSavingSubject = false;
+
+function normalizeSubjectCode(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\s+/g, "")
+    .toUpperCase();
+}
+
+function normalizeSubjectText(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function findDuplicateSubject(list, subjectCode, subjectName, semester, ignoreId) {
+  const normCode = normalizeSubjectCode(subjectCode);
+  const normName = normalizeSubjectText(subjectName);
+  const normSem = normalizeSubjectText(semester);
+
+  const duplicateCode = list.find(function (item) {
+    if (ignoreId && item.id === ignoreId) return false;
+    return normalizeSubjectCode(item.subject_code) === normCode;
+  });
+
+  if (duplicateCode) {
+    return (
+      'Duplicate subject code: "' +
+      subjectCode +
+      '" already exists (' +
+      duplicateCode.subject_name +
+      ")."
+    );
+  }
+
+  const duplicateName = list.find(function (item) {
+    if (ignoreId && item.id === ignoreId) return false;
+    return (
+      normalizeSubjectText(item.subject_name) === normName &&
+      normalizeSubjectText(item.semester) === normSem
+    );
+  });
+
+  if (duplicateName) {
+    return (
+      'Duplicate subject: "' +
+      subjectName +
+      '" is already added for ' +
+      semester +
+      "."
+    );
+  }
+
+  return null;
+}
 
 document.addEventListener("DOMContentLoaded", async function () {
   currentTeacher = await requireAuth();
@@ -112,9 +168,10 @@ function renderSubjectsTable() {
  */
 async function handleSubjectSubmit(event) {
   event.preventDefault();
+  if (isSavingSubject) return;
   clearAlert("subjectsAlert");
 
-  const subjectName = document.getElementById("subjectName").value.trim();
+  const subjectName = document.getElementById("subjectName").value.trim().replace(/\s+/g, " ");
   const subjectCode = document.getElementById("subjectCode").value.trim().toUpperCase();
   const semester = document.getElementById("semester").value.trim();
   const department = document.getElementById("department").value.trim();
@@ -124,11 +181,44 @@ async function handleSubjectSubmit(event) {
     return;
   }
 
+  const localDupError = findDuplicateSubject(
+    subjectsList,
+    subjectCode,
+    subjectName,
+    semester,
+    editingSubjectId
+  );
+  if (localDupError) {
+    showAlert("subjectsAlert", localDupError, "error");
+    return;
+  }
+
   const saveBtn = document.getElementById("saveSubjectBtn");
   const defaultLabel = editingSubjectId ? "Update Subject" : "Add Subject";
+  isSavingSubject = true;
   setButtonLoading(saveBtn, true, "Saving...", defaultLabel);
 
   try {
+    // Re-verify against live Supabase records to prevent duplicates from stale state or concurrent tabs
+    const { data: liveSubjects, error: fetchError } = await supabaseClient
+      .from("subjects")
+      .select("id, subject_code, subject_name, semester")
+      .eq("teacher_id", currentTeacher.teacher_id);
+
+    if (fetchError) throw fetchError;
+
+    const liveDupError = findDuplicateSubject(
+      liveSubjects || [],
+      subjectCode,
+      subjectName,
+      semester,
+      editingSubjectId
+    );
+    if (liveDupError) {
+      showAlert("subjectsAlert", liveDupError, "error");
+      return;
+    }
+
     if (editingSubjectId) {
       const { error } = await supabaseClient
         .from("subjects")
@@ -164,8 +254,9 @@ async function handleSubjectSubmit(event) {
     await loadSubjects();
   } catch (err) {
     console.error("Save subject error:", err);
-    showAlert("subjectsAlert", "Could not save subject: " + err.message, "error");
+    showAlert("subjectsAlert", getFriendlyDbError(err, "Could not save subject:"), "error");
   } finally {
+    isSavingSubject = false;
     setButtonLoading(
       saveBtn,
       false,

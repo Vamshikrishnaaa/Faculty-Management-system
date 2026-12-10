@@ -327,6 +327,50 @@ async function handleAddTeacher(event) {
     return;
   }
 
+  if (/\s/.test(teacherId)) {
+    showAlert("adminAlert", "Teacher ID cannot contain spaces.", "error");
+    return;
+  }
+
+  const duplicateTeacherId = allTeachers.find(
+    (t) => (t.teacher_id || "").trim().toUpperCase() === teacherId
+  );
+  if (duplicateTeacherId) {
+    showAlert(
+      "adminAlert",
+      `Teacher ID "${teacherId}" already exists (${duplicateTeacherId.full_name}). Please use a unique Teacher ID.`,
+      "error"
+    );
+    return;
+  }
+
+  const duplicateEmail = allTeachers.find(
+    (t) => (t.email || "").trim().toLowerCase() === contactEmail.toLowerCase()
+  );
+  if (duplicateEmail) {
+    showAlert(
+      "adminAlert",
+      `Contact email "${contactEmail}" is already assigned to ${duplicateEmail.full_name} (${duplicateEmail.teacher_id}).`,
+      "error"
+    );
+    return;
+  }
+
+  const normalizedPhone = normalizePhone(phone);
+  if (normalizedPhone) {
+    const duplicatePhone = allTeachers.find(
+      (t) => normalizePhone(t.phone || "") === normalizedPhone
+    );
+    if (duplicatePhone) {
+      showAlert(
+        "adminAlert",
+        `Phone number "${phone}" is already assigned to ${duplicatePhone.full_name} (${duplicatePhone.teacher_id}).`,
+        "error"
+      );
+      return;
+    }
+  }
+
   setButtonLoading(btn, true, "Adding Teacher...", "Add Teacher");
 
   try {
@@ -342,7 +386,7 @@ async function handleAddTeacher(event) {
     });
 
     if (error) {
-      showAlert("adminAlert", error.message || "Failed to create teacher.", "error");
+      showAlert("adminAlert", getFriendlyDbError(error, "Failed to create teacher:"), "error");
       return;
     }
 
@@ -400,6 +444,21 @@ async function handleEditTeacher(event) {
     return;
   }
 
+  const normalizedPhone = normalizePhone(phone);
+  if (normalizedPhone) {
+    const duplicatePhone = allTeachers.find(
+      (t) => t.id !== facultyId && normalizePhone(t.phone || "") === normalizedPhone
+    );
+    if (duplicatePhone) {
+      showAlert(
+        "adminAlert",
+        `Phone number "${phone}" is already assigned to ${duplicatePhone.full_name} (${duplicatePhone.teacher_id}).`,
+        "error"
+      );
+      return;
+    }
+  }
+
   setButtonLoading(btn, true, "Saving...", "Save Changes");
 
   try {
@@ -414,7 +473,7 @@ async function handleEditTeacher(event) {
       .eq("id", facultyId);
 
     if (error) {
-      showAlert("adminAlert", error.message || "Failed to update teacher.", "error");
+      showAlert("adminAlert", getFriendlyDbError(error, "Failed to update teacher:"), "error");
       return;
     }
 

@@ -34,6 +34,67 @@ function escapeHtml(value) {
 }
 
 /**
+ * Normalizes a phone number by trimming and stripping spaces/dashes/parentheses
+ * for consistent duplicate comparison.
+ */
+function normalizePhone(phone) {
+  return String(phone || "")
+    .trim()
+    .replace(/[\s()-]+/g, "");
+}
+
+/**
+ * Converts Supabase / PostgreSQL duplicate and constraint errors into clear,
+ * user-friendly messages while preserving custom validation messages.
+ * @param {object} error
+ * @param {string} [fallbackPrefix]
+ * @returns {string}
+ */
+function getFriendlyDbError(error, fallbackPrefix) {
+  const rawMessage = (error && error.message ? String(error.message) : "").trim();
+  const code = error && error.code ? String(error.code) : "";
+  const details = error && error.details ? String(error.details) : "";
+  const combined = (rawMessage + " " + details).toLowerCase();
+
+  if (code === "user_already_exists" || /user already registered/i.test(rawMessage)) {
+    return "This Teacher ID is already registered. Please sign in or use a different Teacher ID.";
+  }
+
+  if (
+    /already exists|already assigned|already registered|already scheduled|already in use|schedule conflict/i.test(
+      rawMessage
+    )
+  ) {
+    return rawMessage;
+  }
+
+  if (code === "23505" || /duplicate key|unique constraint/i.test(combined)) {
+    if (combined.includes("teacher_id")) {
+      return "Duplicate Teacher ID: this Teacher ID already exists.";
+    }
+    if (combined.includes("email")) {
+      return "Duplicate email: this email address is already assigned to another teacher.";
+    }
+    if (combined.includes("phone")) {
+      return "Duplicate phone number: this phone number is already assigned to another teacher.";
+    }
+    if (combined.includes("subject_code") || combined.includes("subjects")) {
+      return "Duplicate subject: this subject code or subject already exists.";
+    }
+    if (combined.includes("schedules")) {
+      return "Duplicate schedule: this class schedule already exists.";
+    }
+    return "Duplicate value: this record already exists.";
+  }
+
+  if (rawMessage) {
+    return fallbackPrefix ? fallbackPrefix + " " + rawMessage : rawMessage;
+  }
+
+  return fallbackPrefix || "An unexpected error occurred.";
+}
+
+/**
  * Shows a status message in an alert container.
  * @param {string} elementId
  * @param {string} message
@@ -446,9 +507,48 @@ document.addEventListener("DOMContentLoaded", async function () {
               "Supabase email rate limit exceeded (built-in mailer allows 2 emails/hour). Turn OFF 'Confirm email' under Supabase Dashboard -> Authentication -> Providers -> Email and click Save, or create your account via Supabase SQL Editor (see supabase/seed.sql).",
               "error"
             );
+          } else if (
+            error.code === "user_already_exists" ||
+            /user already registered|already exists/i.test(msg)
+          ) {
+            showAlert(
+              "loginAlert",
+              'Teacher ID "' +
+                teacherId +
+                '" is already registered. Please sign in or use a different Teacher ID.',
+              "error"
+            );
+          } else if (/database error saving new user/i.test(msg)) {
+            showAlert(
+              "loginAlert",
+              'Could not create account: Teacher ID "' +
+                teacherId +
+                '" or contact email "' +
+                contactEmail +
+                '" may already be registered.',
+              "error"
+            );
           } else {
-            showAlert("loginAlert", "Could not create account: " + msg, "error");
+            showAlert("loginAlert", getFriendlyDbError(error, "Could not create account:"), "error");
           }
+          setButtonLoading(submitBtn, false, "Creating account...", "Create Faculty Account");
+          return;
+        }
+
+        // When Confirm Email is enabled, Supabase returns an empty identities array for existing users
+        if (
+          !data.session &&
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          showAlert(
+            "loginAlert",
+            'Teacher ID "' +
+              teacherId +
+              '" is already registered. Please sign in or use a different Teacher ID.',
+            "error"
+          );
           setButtonLoading(submitBtn, false, "Creating account...", "Create Faculty Account");
           return;
         }
@@ -487,9 +587,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             await supabaseClient.auth.signOut();
             showAlert(
               "loginAlert",
-              "Auth user created, but profile insert failed (" +
-                insertError.message +
-                "). Please run the updated supabase/schema.sql in your Supabase SQL Editor.",
+              getFriendlyDbError(
+                insertError,
+                "Auth user created, but profile insert failed:"
+              ),
               "error"
             );
             setButtonLoading(submitBtn, false, "Creating account...", "Create Faculty Account");

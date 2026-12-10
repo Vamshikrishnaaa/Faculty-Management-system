@@ -171,7 +171,7 @@ async function handleProfileSave(event) {
     console.error("Profile update error:", err);
     showAlert(
       "profileAlert",
-      "Could not update profile: " + err.message,
+      getFriendlyDbError(err, "Could not update profile:"),
       "error"
     );
   } finally {

@@ -8,6 +8,7 @@ let scheduleTeacher = null;
 let teacherSubjects = [];
 let teacherSchedules = [];
 let editingScheduleId = null;
+let isSavingSchedule = false;
 
 document.addEventListener("DOMContentLoaded", async function () {
   scheduleTeacher = await requireAuth();
@@ -183,12 +184,13 @@ function renderWeeklyTimetable() {
  * Back-to-back classes (e.g., 09:00-10:00 and 10:00-11:00) do NOT conflict.
  * @returns {object|null} The conflicting schedule item, or null if free.
  */
-function findScheduleConflict(day, startTime, endTime, ignoreId) {
+function findScheduleConflict(day, startTime, endTime, ignoreId, scheduleList) {
+  const list = scheduleList || teacherSchedules;
   const newStart = timeToMinutes(startTime);
   const newEnd = timeToMinutes(endTime);
 
-  for (let i = 0; i < teacherSchedules.length; i++) {
-    const existing = teacherSchedules[i];
+  for (let i = 0; i < list.length; i++) {
+    const existing = list[i];
     if (ignoreId && existing.id === ignoreId) continue;
     if (existing.day !== day) continue;
 
@@ -202,11 +204,32 @@ function findScheduleConflict(day, startTime, endTime, ignoreId) {
   return null;
 }
 
+function formatScheduleConflictMessage(conflict, day, startTime, endTime, subjectCode) {
+  const isExactSameSlot =
+    timeToMinutes(conflict.start_time) === timeToMinutes(startTime) &&
+    timeToMinutes(conflict.end_time) === timeToMinutes(endTime) &&
+    (conflict.subject_code || "").trim().toUpperCase() === subjectCode;
+
+  const prefix = isExactSameSlot ? "Duplicate schedule on " : "Schedule conflict on ";
+  return (
+    prefix +
+    day +
+    ": overlaps with " +
+    conflict.subject_name +
+    " (" +
+    formatTimeDisplay(conflict.start_time) +
+    " - " +
+    formatTimeDisplay(conflict.end_time) +
+    ")."
+  );
+}
+
 /**
  * Validates and saves (add or update) a schedule entry in Supabase.
  */
 async function handleScheduleSubmit(event) {
   event.preventDefault();
+  if (isSavingSchedule) return;
   clearAlert("scheduleAlert");
 
   const subjectSelectValue = document.getElementById("subjectSelect").value || null;
@@ -230,20 +253,12 @@ async function handleScheduleSubmit(event) {
     return;
   }
 
-  // Overlap detection for the same teacher
+  // Overlap & duplicate slot detection for the same teacher
   const conflict = findScheduleConflict(day, startTime, endTime, editingScheduleId);
   if (conflict) {
     showAlert(
       "scheduleAlert",
-      "Schedule conflict on " +
-        day +
-        ": overlaps with " +
-        conflict.subject_name +
-        " (" +
-        formatTimeDisplay(conflict.start_time) +
-        " - " +
-        formatTimeDisplay(conflict.end_time) +
-        ").",
+      formatScheduleConflictMessage(conflict, day, startTime, endTime, subjectCode),
       "error"
     );
     return;
@@ -251,9 +266,34 @@ async function handleScheduleSubmit(event) {
 
   const saveBtn = document.getElementById("saveScheduleBtn");
   const defaultText = editingScheduleId ? "Update Schedule" : "Add Schedule";
+  isSavingSchedule = true;
   setButtonLoading(saveBtn, true, "Saving...", defaultText);
 
   try {
+    const { data: liveSchedules, error: liveFetchError } = await supabaseClient
+      .from("schedules")
+      .select("id, day, start_time, end_time, subject_name, subject_code")
+      .eq("teacher_id", scheduleTeacher.teacher_id)
+      .eq("day", day);
+
+    if (liveFetchError) throw liveFetchError;
+
+    const liveConflict = findScheduleConflict(
+      day,
+      startTime,
+      endTime,
+      editingScheduleId,
+      liveSchedules || []
+    );
+    if (liveConflict) {
+      showAlert(
+        "scheduleAlert",
+        formatScheduleConflictMessage(liveConflict, day, startTime, endTime, subjectCode),
+        "error"
+      );
+      return;
+    }
+
     const payload = {
       teacher_id: scheduleTeacher.teacher_id,
       subject_id: subjectSelectValue,
@@ -290,8 +330,9 @@ async function handleScheduleSubmit(event) {
     await loadSchedules();
   } catch (err) {
     console.error("Save schedule error:", err);
-    showAlert("scheduleAlert", "Could not save schedule: " + err.message, "error");
+    showAlert("scheduleAlert", getFriendlyDbError(err, "Could not save schedule:"), "error");
   } finally {
+    isSavingSchedule = false;
     setButtonLoading(
       saveBtn,
       false,
