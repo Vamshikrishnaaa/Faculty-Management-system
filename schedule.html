@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Schedule - Faculty Self-Service Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="mobile-header">
+    <h2>Faculty Portal</h2>
+    <button type="button" id="menuToggleBtn" class="menu-toggle-btn">Menu</button>
+  </header>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <h2>Faculty Portal</h2>
+          <p>Self-Service System</p>
+        </div>
+
+        <nav aria-label="Faculty Navigation">
+          <ul class="nav-list">
+            <li>
+              <a href="dashboard.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="profile.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li>
+              <a href="subjects.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span>My Subjects</span>
+              </a>
+            </li>
+            <li>
+              <a href="schedule.html" class="nav-link active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>My Schedule</span>
+              </a>
+            </li>
+            <li>
+              <a href="workload.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>My Workload</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <strong id="sidebarTeacherName">Loading...</strong>
+          <span id="sidebarTeacherId">ID: --</span>
+        </div>
+        <button type="button" id="logoutBtn" class="nav-logout-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>My Schedule</h1>
+          <p>Create and manage your weekly teaching timetable (overlapping classes are automatically prevented)</p>
+        </div>
+        <a href="workload.html" class="btn btn-secondary">View My Workload</a>
+      </div>
+
+      <div id="scheduleAlert" class="alert" role="alert"></div>
+
+      <!-- Add / Edit Schedule Form -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="scheduleFormTitle">Add Class to Schedule</h2>
+        </div>
+
+        <form id="scheduleForm" novalidate>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="subjectSelect">Choose from My Subjects (Optional)</label>
+              <select id="subjectSelect" class="form-control">
+                <option value="">-- Enter Manually or Pick Saved Subject --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="subjectName">Subject Name *</label>
+              <input type="text" id="subjectName" class="form-control" placeholder="e.g. Database Management Systems" required>
+            </div>
+
+            <div class="form-group">
+              <label for="subjectCode">Subject Code *</label>
+              <input type="text" id="subjectCode" class="form-control" placeholder="e.g. CS401" required>
+            </div>
+
+            <div class="form-group">
+              <label for="dayOfWeek">Day of the Week *</label>
+              <select id="dayOfWeek" class="form-control" required>
+                <option value="">Select Day</option>
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="startTime">Start Time *</label>
+              <input type="time" id="startTime" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+              <label for="endTime">End Time *</label>
+              <input type="time" id="endTime" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+              <label for="classroom">Classroom Number *</label>
+              <input type="text" id="classroom" class="form-control" placeholder="e.g. Room 301 / Lab 2" required>
+            </div>
+
+            <div class="form-group">
+              <label for="semester">Semester *</label>
+              <select id="semester" class="form-control" required>
+                <option value="">Select Semester</option>
+                <option value="Semester 1">Semester 1</option>
+                <option value="Semester 2">Semester 2</option>
+                <option value="Semester 3">Semester 3</option>
+                <option value="Semester 4">Semester 4</option>
+                <option value="Semester 5">Semester 5</option>
+                <option value="Semester 6">Semester 6</option>
+                <option value="Semester 7">Semester 7</option>
+                <option value="Semester 8">Semester 8</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="saveScheduleBtn" class="btn btn-primary">Add Schedule</button>
+            <button type="button" id="cancelScheduleEditBtn" class="btn btn-secondary" style="display: none;">Cancel Edit</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Weekly Timetable View -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Weekly Timetable</h2>
+          <span class="badge" id="scheduleCountBadge">0 classes</span>
+        </div>
+
+        <div id="scheduleLoading" class="loading-box">
+          <div class="spinner"></div>
+          <span>Loading your weekly timetable...</span>
+        </div>
+
+        <div id="timetableGrid" class="timetable-grid" style="display: none;"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/schedule.js"></script>
+</body>
+</html>

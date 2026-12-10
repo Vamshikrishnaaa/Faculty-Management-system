@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher Login - Faculty Self-Service Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="login-header">
+      <h1>Faculty Self-Service Portal</h1>
+      <p>Sign in with your unique Teacher ID and password</p>
+    </div>
+
+    <div id="loginAlert" class="alert" role="alert"></div>
+
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="teacherId">Teacher ID</label>
+        <input
+          type="text"
+          id="teacherId"
+          class="form-control"
+          placeholder="e.g. FAC101"
+          autocomplete="username"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password / PIN</label>
+        <div style="display: flex; gap: 0.5rem;">
+          <input
+            type="password"
+            id="password"
+            class="form-control"
+            placeholder="Enter password (min 6 chars)"
+            autocomplete="current-password"
+            required
+          >
+          <button type="button" id="togglePasswordBtn" class="btn btn-secondary btn-sm">
+            Show
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+        Login to Portal
+      </button>
+    </form>
+
+    <!-- Prototype Sample Accounts for Testing -->
+    <section class="sample-accounts" aria-label="Sample prototype accounts">
+      <h3>Sample Teacher Accounts (Prototype)</h3>
+      <div class="sample-account-item">
+        <span><strong>FAC101</strong> &middot; Dr. Anita Sharma &middot; <code>Fac@101</code></span>
+        <button type="button" class="btn btn-secondary btn-sm fill-sample-btn" data-id="FAC101" data-password="Fac@101">Fill</button>
+      </div>
+      <div class="sample-account-item">
+        <span><strong>FAC102</strong> &middot; Prof. Rajesh Verma &middot; <code>Fac@102</code></span>
+        <button type="button" class="btn btn-secondary btn-sm fill-sample-btn" data-id="FAC102" data-password="Fac@102">Fill</button>
+      </div>
+      <div class="sample-account-item">
+        <span><strong>FAC103</strong> &middot; Ms. Priya Nair &middot; <code>Fac@103</code></span>
+        <button type="button" class="btn btn-secondary btn-sm fill-sample-btn" data-id="FAC103" data-password="Fac@103">Fill</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

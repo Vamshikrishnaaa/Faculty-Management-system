@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Workload - Faculty Self-Service Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="mobile-header">
+    <h2>Faculty Portal</h2>
+    <button type="button" id="menuToggleBtn" class="menu-toggle-btn">Menu</button>
+  </header>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+      <div>
+        <div class="sidebar-brand">
+          <h2>Faculty Portal</h2>
+          <p>Self-Service System</p>
+        </div>
+
+        <nav aria-label="Faculty Navigation">
+          <ul class="nav-list">
+            <li>
+              <a href="dashboard.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="profile.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>My Profile</span>
+              </a>
+            </li>
+            <li>
+              <a href="subjects.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span>My Subjects</span>
+              </a>
+            </li>
+            <li>
+              <a href="schedule.html" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span>My Schedule</span>
+              </a>
+            </li>
+            <li>
+              <a href="workload.html" class="nav-link active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>My Workload</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <strong id="sidebarTeacherName">Loading...</strong>
+          <span id="sidebarTeacherId">ID: --</span>
+        </div>
+        <button type="button" id="logoutBtn" class="nav-logout-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="page-header">
+        <div>
+          <h1>My Workload</h1>
+          <p>Automatically calculated from your saved weekly schedules</p>
+        </div>
+        <a href="schedule.html" class="btn btn-primary">Edit Schedule</a>
+      </div>
+
+      <div id="workloadAlert" class="alert" role="alert"></div>
+
+      <!-- Summary Stat Cards -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Classes / Week</div>
+          <div class="stat-value" id="wlTotalClasses">--</div>
+          <div class="stat-subtext">Scheduled sessions</div>
+        </div>
+
+        <div class="stat-card accent-espresso">
+          <div class="stat-label">Total Teaching Hours / Week</div>
+          <div class="stat-value" id="wlTotalHours">--</div>
+          <div class="stat-subtext">Sum of class durations</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-label">Subjects Handled</div>
+          <div class="stat-value" id="wlSubjectsCount">--</div>
+          <div class="stat-subtext" id="wlSubjectsNote">Active in timetable</div>
+        </div>
+      </section>
+
+      <!-- Daily Teaching Hours -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Daily Teaching Hours</h2>
+        </div>
+
+        <div id="dailyLoading" class="loading-box">
+          <div class="spinner"></div>
+          <span>Calculating daily teaching hours...</span>
+        </div>
+
+        <div id="dailyTableWrapper" class="table-wrapper" style="display: none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Day</th>
+                <th>Classes</th>
+                <th>Teaching Hours</th>
+                <th style="width: 45%;">Distribution</th>
+              </tr>
+            </thead>
+            <tbody id="dailyWorkloadBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Weekly Workload Summary by Subject -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Weekly Workload Summary</h2>
+        </div>
+
+        <div id="workloadSummaryBox" class="card card-soft" style="margin-bottom: 1rem; display: none;">
+          <p id="workloadSummaryText"></p>
+        </div>
+
+        <div id="subjectWorkloadEmpty" class="empty-state" style="display: none;">
+          No scheduled classes found. Add classes in <a href="schedule.html">My Schedule</a> to view your workload breakdown.
+        </div>
+
+        <div id="subjectWorkloadWrapper" class="table-wrapper" style="display: none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Code</th>
+                <th>Semester</th>
+                <th>Classes / Week</th>
+                <th>Hours / Week</th>
+              </tr>
+            </thead>
+            <tbody id="subjectWorkloadBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/workload.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faculty Self-Service Portal</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+  <div class="login-card" style="text-align: center;">
+    <div class="loading-box" style="justify-content: center;">
+      <div class="spinner"></div>
+      <span>Checking your session...</span>
+    </div>
+    <p style="margin-top: 0.75rem; font-size: 0.9rem; color: var(--muted-text);">
+      If you are not redirected automatically, <a href="login.html">go to Login</a>.
+    </p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // Entry point: redirect authenticated users to dashboard, others to login
+    document.addEventListener("DOMContentLoaded", async function () {
+      if (!isSupabaseConfigured() || !supabaseClient) {
+        window.location.href = "login.html";
+        return;
+      }
+      const { data } = await supabaseClient.auth.getSession();
+      if (data && data.session) {
+        window.location.href = "dashboard.html";
+      } else {
+        window.location.href = "login.html";
+      }
+    });
+  </script>
+</body>
+</html>
